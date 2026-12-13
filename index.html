@@ -6,6 +6,8 @@
   <title>Nihongo cấp tốc</title>
   <meta name="theme-color" content="#c0392b">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Nihongo">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -28,6 +30,13 @@
     <div id="syncSlot"></div>
   </header>
   <main id="app"></main>
+  <nav id="tabbar" aria-label="Điều hướng">
+    <a data-act="go" data-arg="home"><i>🏠</i><span>Hôm nay</span></a>
+    <a data-act="go" data-arg="lessons"><i>📖</i><span>Bài học</span></a>
+    <a data-act="go" data-arg="cards"><i>🃏</i><span>Thẻ</span><b id="tabDue"></b></a>
+    <a data-act="go" data-arg="plan"><i>🗓</i><span>Kế hoạch</span></a>
+    <a data-act="more" data-arg="" id="tabMore"><i>☰</i><span>Thêm</span></a>
+  </nav>
   <script src="data.js"></script>
   <script src="lessons-1.js"></script>
   <script src="lessons-2.js"></script>

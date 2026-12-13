@@ -22,6 +22,10 @@ Mở `index.html` bằng trình duyệt, hoặc chạy `python3 -m http.server` 
 
 Cập nhật sau này: sửa code → `git commit -am "..."` → `git push`.
 
+## Dùng trên điện thoại
+
+Trên màn hình nhỏ (≤ 640px), app tự chuyển sang giao diện điện thoại: thanh tab ở đáy (Hôm nay · Bài học · Thẻ · Kế hoạch · Thêm), nút và đáp án to, bảng từ vựng xếp dọc, thanh ①②③④ của bài học dính ở đầu màn hình. Nên cài ra màn hình chính (iPhone: Safari → Chia sẻ → Thêm vào MH chính; Android: Chrome → ⋮ → Cài đặt ứng dụng) để mở toàn màn hình và học được khi mất mạng.
+
 ## Đồng bộ điện thoại ↔ máy tính
 
 Tab **Cài đặt → Đồng bộ**: tạo một GitHub token chỉ có quyền `gist`, dán vào app trên từng thiết bị. Tiến độ được lưu trong một Gist **bí mật** của bạn. Token chỉ nằm trong trình duyệt của thiết bị đó.

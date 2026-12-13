@@ -612,6 +612,7 @@
         <div class="row-gap"><button class="primary big" data-act="${na.act}" data-arg="${esc(na.arg)}">▶ Học tiếp</button>
           <button data-act="${PV.on ? 'passiveStop' : 'passive'}">${PV.on ? '■ Dừng nghe' : '🎧 Nghe thụ động'}</button></div>
       </div>
+      ${vInstallTip()}
       <div class="stats">
         <div class="stat"><small>Chuỗi ngày học</small><b>🔥 ${streak()}</b></div>
         <div class="stat"><small>Hôm nay / mục tiêu</small><b>${todayMin}<span class="unit"> / ${target} phút</span></b>
@@ -1757,6 +1758,29 @@
   }
 
   let pendingRender = false;
+  // ---------- Giao diện điện thoại ----------
+  let moreOpen = false, installEvt = null;
+  const isPhone = () => window.matchMedia('(max-width: 640px)').matches;
+  const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; renderSoft(); });
+  function vMoreSheet() {
+    const items = [['kana', 'あ', 'Kana'], ['motivation', '🔥', 'Động lực'], ['resources', '📚', 'Tài liệu'], ['settings', '⚙️', 'Cài đặt']];
+    return `<div class="sheet-bg" data-act="more"></div><div class="sheet">
+      ${items.map(([k, i, t]) => `<a class="${tab === k ? 'on' : ''}" data-act="go" data-arg="${k}"><i>${i}</i>${t}</a>`).join('')}
+      <a data-act="focus" data-arg=""><i>⛶</i>Chế độ tập trung</a>
+      <a data-act="${PV.on ? 'passiveStop' : 'passive'}"><i>🎧</i>${PV.on ? 'Dừng nghe thụ động' : 'Nghe thụ động'}</a></div>`;
+  }
+  // Gợi ý cài app ra màn hình chính (chỉ hiện trên điện thoại, khi chưa cài)
+  function vInstallTip() {
+    if (!isPhone() || isStandalone() || S.settings.hideInstall) return '';
+    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    return `<div class="card install-tip"><b>📲 Cài app ra màn hình chính</b>
+      <p class="muted" style="margin:6px 0">Mở như app thật, toàn màn hình, học được cả khi mất mạng.</p>
+      ${installEvt ? '<button class="primary" data-act="installApp">Cài đặt ngay</button>'
+        : ios ? '<p style="margin:6px 0">Trên iPhone: mở trang này bằng <b>Safari</b> → bấm nút <b>Chia sẻ</b> (ô vuông có mũi tên ↑) → <b>Thêm vào MH chính</b>.</p>'
+        : '<p style="margin:6px 0">Trên Android (Chrome): bấm <b>⋮</b> ở góc trên → <b>Thêm vào màn hình chính</b> / <b>Cài đặt ứng dụng</b>.</p>'}
+      <a class="small-link" data-act="hideInstall">Ẩn gợi ý này</a></div>`;
+  }
   function isTyping() {
     const a = document.activeElement;
     return a && $('#app').contains(a) && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && /^(text|password|number|)$/.test(a.type) && a.id !== 'kanaIn'));
@@ -1765,12 +1789,15 @@
   function renderSoft() { if (isTyping()) { pendingRender = true; return; } render(); }
   function render() {
     pendingRender = false;
-    document.querySelectorAll('#nav a').forEach((a) => a.classList.toggle('on', a.dataset.arg === tab));
+    document.querySelectorAll('#nav a, #tabbar a').forEach((a) => a.classList.toggle('on', a.dataset.arg === tab));
+    const MORE_TABS = ['kana', 'motivation', 'resources', 'settings'];
+    const tm = $('#tabMore'); if (tm) tm.classList.toggle('on', MORE_TABS.includes(tab) || moreOpen);
+    const td = $('#tabDue'); if (td) { const n = totalDue(); td.textContent = n > 99 ? '99+' : n || ''; }
     const sb = $('#syncSlot'); if (sb) sb.innerHTML = sync.token ? syncBadge() : '';
     document.body.classList.toggle('no-furi', !S.settings.furigana);
     const views = { lessons: vLessons, home: vHome, plan: vPlan, cards: vCards, kana: vKana, motivation: vMotivation, resources: vResources, settings: vSettings };
     $('#app').innerHTML = (views[tab] || vHome)()
-      + (T.open ? vFocus() : '') + vPassiveBar()
+      + (moreOpen ? vMoreSheet() : '') + (T.open ? vFocus() : '') + vPassiveBar()
       + (toastMsg ? `<div class="toast">${esc(toastMsg)}</div>` : '');
     const ki = $('#kanaIn'); if (ki && !T.open) ki.focus();
     const ei = $('#exIn'); if (ei && !T.open) ei.focus();
@@ -1780,7 +1807,10 @@
 
   // ================= Sự kiện =================
   const ACT = {
-    go: (t) => { tab = t; location.hash = t; render(); window.scrollTo(0, 0); },
+    go: (t) => { tab = t; moreOpen = false; location.hash = t; render(); window.scrollTo(0, 0); },
+    more: () => { moreOpen = !moreOpen; render(); },
+    installApp: () => { if (installEvt) { installEvt.prompt(); installEvt.userChoice.finally(() => { installEvt = null; render(); }); } },
+    hideInstall: () => { S.settings.hideInstall = true; save(); render(); },
     startDeck: (d) => { tab = 'cards'; location.hash = 'cards'; startSession(d); },
     reveal, grade: (g) => grade(+g),
     endSess: () => { sess = null; render(); },
