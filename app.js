@@ -602,19 +602,11 @@
     }
   }
   function vLock() {
-    const owner = (window.APP_OWNERS || [])[0] || '';
     return `<div class="lock"><div class="card">
       <div class="lock-logo">日本語</div>
-      <h2>🔒 Đăng nhập</h2>
-      <p class="muted">Trang này công khai trên Internet nên cần xác thực. Chỉ tài khoản GitHub <b>@${esc(owner)}</b> mới mở được. Mỗi thiết bị chỉ cần đăng nhập <b>1 lần</b>.</p>
-      <input id="authIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Dán GitHub token (ghp_…)" value="${esc(authDraft)}" ${authBusy ? 'disabled' : ''}>
-      <button class="primary" data-act="authGo" ${authBusy ? 'disabled' : ''}>${authBusy ? 'Đang kiểm tra với GitHub…' : 'Đăng nhập'}</button>
-      ${authErr ? `<p class="neg">⚠️ ${esc(authErr)}</p>` : ''}
-      <details><summary>Lấy token ở đâu?</summary><ol class="steps">
-        <li>Dùng lại token đồng bộ Gist bạn đã tạo (nếu có), hoặc mở <a href="https://github.com/settings/tokens/new?scopes=gist&description=Nihongo%20app" target="_blank" rel="noopener">GitHub → Tạo token (Classic)</a>, đăng nhập GitHub.</li>
-        <li>Chỉ tích quyền <b>gist</b>, chọn thời hạn (VD: 1 năm) → <b>Generate token</b> → sao chép.</li>
-        <li>Dán vào ô trên. Cùng token này sẽ bật luôn đồng bộ tiến độ giữa điện thoại và máy tính.</li></ol>
-        <p class="muted">Token chỉ lưu trên thiết bị này, không gửi đi đâu ngoài GitHub.</p></details>
+      <input id="authIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Token" value="${esc(authDraft)}" ${authBusy ? 'disabled' : ''}>
+      <button class="primary" data-act="authGo" ${authBusy ? 'disabled' : ''}>${authBusy ? 'Đang kiểm tra…' : 'Đăng nhập'}</button>
+      ${authErr ? `<p class="neg">${esc(authErr)}</p>` : ''}
     </div></div>`;
   }
   function afterAuth() { checkReminders(); if (sync.token) syncNow(); }
