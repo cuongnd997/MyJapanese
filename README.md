@@ -24,9 +24,15 @@ Cập nhật sau này: sửa code → `git commit -am "..."` → `git push`.
 
 ## Đăng nhập (1 lần / thiết bị)
 
-Trang công khai nên app có màn hình đăng nhập: dán một **GitHub token** (Classic, quyền `gist`). App gọi `api.github.com/user` để kiểm tra token thuộc tài khoản trong `APP_OWNERS` (data.js). Đúng thì lưu trạng thái đăng nhập trên thiết bị và bật luôn đồng bộ Gist bằng chính token đó. Máy đã kết nối đồng bộ từ trước sẽ tự đăng nhập. Đăng xuất ở Cài đặt → Tài khoản (xoá token khỏi máy đó).
+Mở trang lần đầu trên mỗi thiết bị cần nhập mật khẩu; sau đó thiết bị được nhớ. Đăng xuất ở Cài đặt → Tài khoản. Đồng bộ Gist là phần riêng, bật trong Cài đặt.
 
-Lưu ý: đây là chốt chặn ở phía trình duyệt. Nó ngăn người lạ dùng app và chạm vào dữ liệu học của bạn, nhưng mã nguồn và nội dung bài học vẫn xem được trong repo công khai. Muốn ẩn hẳn thì cần repo private (GitHub Pages cho repo private cần gói trả phí) hoặc host có xác thực phía máy chủ (VD: Cloudflare Pages + Cloudflare Access).
+Code chỉ chứa **mã băm** của mật khẩu (`APP_PASS_HASH` trong data.js), không chứa mật khẩu thật. Đổi mật khẩu: mở app, bấm F12 → Console, chạy đoạn dưới (thay `MẬT_KHẨU_MỚI`), rồi dán kết quả vào `APP_PASS_HASH`. Đổi xong, mọi thiết bị phải đăng nhập lại.
+
+```js
+(async (p) => { let x = 'nihongo-app|' + p; for (let i = 0; i < 20000; i++) x = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(x)))].map((b) => b.toString(16).padStart(2, '0')).join(''); console.log(x); })('MẬT_KHẨU_MỚI')
+```
+
+Lưu ý: đây là chốt chặn phía trình duyệt cho trang công khai. Nó chặn người lạ dùng app, nhưng mã nguồn và nội dung bài học vẫn xem được trong repo; mật khẩu ngắn có thể bị dò từ mã băm. Muốn bảo vệ thật sự cần host có xác thực phía máy chủ (VD: Cloudflare Pages + Cloudflare Access) hoặc repo private.
 
 ## Dùng trên điện thoại
 

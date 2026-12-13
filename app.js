@@ -569,42 +569,49 @@
   setInterval(() => { if (sync.token && authed() && document.visibilityState === 'visible') syncNow(); }, 5 * 60000);
 
 
-  // ================= Đăng nhập: chỉ chủ tài khoản GitHub mới mở được app — 1 lần / thiết bị =================
-  const AUTH_KEY = 'nihongo-auth';   // chỉ lưu tên tài khoản + thời điểm; token nằm ở SYNC_KEY như trước
-  const OWNERS = (window.APP_OWNERS || []).map((x) => x.toLowerCase());
+  // ================= Đăng nhập bằng mật khẩu — 1 lần / thiết bị =================
+  // Code chỉ chứa MÃ BĂM của mật khẩu (SHA-256 lặp 20.000 lần, có muối). Đổi mật khẩu: tạo mã băm mới cho APP_PASS_HASH ở data.js.
+  const AUTH_KEY = 'nihongo-auth';
   let auth = (() => { try { return JSON.parse(localStorage.getItem(AUTH_KEY)) || null; } catch (e) { return null; } })();
-  let authBusy = false, authErr = '', authDraft = ''; // authDraft: chỉ giữ trong bộ nhớ để khỏi phải dán lại khi lỗi
-  const authed = () => !!(auth && auth.login && OWNERS.includes(String(auth.login).toLowerCase()));
-  async function ghWho(token) {
-    const r = await fetch('https://api.github.com/user', { cache: 'no-store', headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' } });
-    if (r.status === 401) throw new Error('Token không đúng hoặc đã hết hạn.');
-    if (!r.ok) throw new Error('GitHub trả lỗi ' + r.status + '. Thử lại sau.');
-    const u = await r.json();
-    return { login: u.login, scopes: r.headers.get('x-oauth-scopes') };
-  }
-  async function authLogin(token) {
-    token = String(token || '').trim();
-    if (!token) { authErr = 'Hãy dán GitHub token vào ô trên.'; render(); return; }
-    authDraft = token; authBusy = true; authErr = ''; render();
-    try {
-      const u = await ghWho(token);
-      if (!OWNERS.includes(u.login.toLowerCase())) throw new Error(`Tài khoản @${u.login} không có quyền dùng app này.`);
-      auth = { login: u.login, at: Date.now() }; authDraft = '';
-      localStorage.setItem(AUTH_KEY, JSON.stringify(auth));
-      authBusy = false; render();
-      // Cùng token này dùng luôn cho đồng bộ Gist (nếu token có quyền gist)
-      if (!sync.token) { if (u.scopes == null || /\bgist\b/.test(u.scopes)) await syncConnect(token); else toast('Đã đăng nhập. Token này không có quyền "gist" nên chưa bật đồng bộ.'); }
-      afterAuth();
-    } catch (e) {
-      authBusy = false;
-      authErr = e.message === 'Failed to fetch' || e.name === 'TypeError' ? 'Không kết nối được GitHub — kiểm tra mạng rồi thử lại.' : e.message;
-      render();
+  let authBusy = false, authErr = '', authDraft = '';
+  const authed = () => !!(auth && auth.v && auth.v === window.APP_PASS_HASH);
+  function sha256(ascii) {
+    const K = [], H = [], isP = (n) => { for (let f = 2; f * f <= n; f++) if (n % f === 0) return false; return true; };
+    for (let n = 2, c = 0; c < 64; n++) if (isP(n)) { if (c < 8) H[c] = (Math.pow(n, 1 / 2) * 2 ** 32) | 0; K[c++] = (Math.pow(n, 1 / 3) * 2 ** 32) | 0; }
+    const bytes = [...unescape(encodeURIComponent(ascii))].map((c) => c.charCodeAt(0)), l = bytes.length * 8;
+    bytes.push(0x80); while (bytes.length % 64 !== 56) bytes.push(0);
+    for (let i = 7; i >= 0; i--) bytes.push(i > 3 ? 0 : (l >>> (i * 8)) & 255);
+    const r = (x, n) => (x >>> n) | (x << (32 - n)), h = H.slice();
+    for (let o = 0; o < bytes.length; o += 64) {
+      const w = []; for (let i = 0; i < 16; i++) w[i] = (bytes[o + i * 4] << 24) | (bytes[o + i * 4 + 1] << 16) | (bytes[o + i * 4 + 2] << 8) | bytes[o + i * 4 + 3];
+      for (let i = 16; i < 64; i++) { const s0 = r(w[i - 15], 7) ^ r(w[i - 15], 18) ^ (w[i - 15] >>> 3), s1 = r(w[i - 2], 17) ^ r(w[i - 2], 19) ^ (w[i - 2] >>> 10); w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0; }
+      let [a, b, c, d, e, f, g, k] = h;
+      for (let i = 0; i < 64; i++) {
+        const t1 = (k + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0, t2 = ((r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+        k = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      h[0] = (h[0] + a) | 0; h[1] = (h[1] + b) | 0; h[2] = (h[2] + c) | 0; h[3] = (h[3] + d) | 0; h[4] = (h[4] + e) | 0; h[5] = (h[5] + f) | 0; h[6] = (h[6] + g) | 0; h[7] = (h[7] + k) | 0;
     }
+    return h.map((x) => (x >>> 0).toString(16).padStart(8, '0')).join('');
+  }
+  const passHash = (p) => { let x = 'nihongo-app|' + p; for (let i = 0; i < 20000; i++) x = sha256(x); return x; };
+  function authLogin(pass) {
+    pass = String(pass || '');
+    if (!pass) { authErr = 'Nhập mật khẩu.'; render(); return; }
+    authBusy = true; authErr = ''; render();
+    setTimeout(() => { // nhường trình duyệt vẽ "Đang kiểm tra…" rồi mới băm
+      const ok = passHash(pass) === window.APP_PASS_HASH;
+      authBusy = false;
+      if (!ok) { authErr = 'Sai mật khẩu.'; authDraft = ''; render(); return; }
+      auth = { v: window.APP_PASS_HASH, at: Date.now() };
+      localStorage.setItem(AUTH_KEY, JSON.stringify(auth));
+      render(); afterAuth();
+    }, 30);
   }
   function vLock() {
     return `<div class="lock"><div class="card">
       <div class="lock-logo">日本語</div>
-      <input id="authIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Token" value="${esc(authDraft)}" ${authBusy ? 'disabled' : ''}>
+      <input id="authIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Mật khẩu" value="${esc(authDraft)}" ${authBusy ? 'disabled' : ''}>
       <button class="primary" data-act="authGo" ${authBusy ? 'disabled' : ''}>${authBusy ? 'Đang kiểm tra…' : 'Đăng nhập'}</button>
       ${authErr ? `<p class="neg">${esc(authErr)}</p>` : ''}
     </div></div>`;
@@ -1759,7 +1766,7 @@
     const perm = 'Notification' in window ? Notification.permission : 'unsupported';
     return `<h2>Cài đặt</h2>
       <div class="card"><div class="row-gap" style="justify-content:space-between"><div><h3 style="margin:0">🔒 Tài khoản</h3>
-        <span class="muted">Đã đăng nhập trên thiết bị này: <b>@${esc(auth ? auth.login : '')}</b>${auth && auth.at ? ' · từ ' + dateStr(new Date(auth.at)) : ''}</span></div>
+        <span class="muted">Đã đăng nhập trên thiết bị này${auth && auth.at ? ' từ ' + dateStr(new Date(auth.at)) : ''}.</span></div>
         <button data-act="logout">Đăng xuất thiết bị này</button></div></div>
       <div class="card"><h3>☁️ Đồng bộ giữa các thiết bị (GitHub Gist)</h3>
         ${sync.token ? `<p>Đã kết nối. ${syncBadge()}</p>
@@ -1935,8 +1942,8 @@
     syncNow: () => syncNow(),
     authGo: () => { const el = $('#authIn'); if (el) authLogin(el.value); },
     logout: () => {
-      if (!confirm('Đăng xuất trên thiết bị này?\nToken sẽ bị xoá khỏi máy này; lần sau cần dán lại token. Tiến độ học vẫn còn trên Gist.')) return;
-      localStorage.removeItem(AUTH_KEY); auth = null; sync = {}; saveSync(); setSync('off'); render();
+      if (!confirm('Đăng xuất trên thiết bị này? Lần sau mở app cần nhập lại mật khẩu. Tiến độ học vẫn giữ nguyên.')) return;
+      localStorage.removeItem(AUTH_KEY); auth = null; render();
     },
     syncOff: () => { if (confirm('Ngắt đồng bộ trên thiết bị này? (Dữ liệu vẫn còn trên máy và trên Gist.)')) { sync = {}; saveSync(); setSync('off'); render(); } },
     ttsTest: () => {
@@ -2032,5 +2039,4 @@
 
   render();
   if (authed()) afterAuth();
-  else if (sync.token) authLogin(sync.token); // máy đã kết nối đồng bộ từ trước: tự đăng nhập bằng token sẵn có
 })();

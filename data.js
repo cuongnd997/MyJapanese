@@ -227,8 +227,8 @@ window.PHRASES = [
   { jp: '失礼します。', kana: 'しつれいします。', vi: 'Xin phép (khi vào/ra phòng, khi kết thúc cuộc gọi).' },
 ];
 
-// Tài khoản GitHub được phép mở app (đăng nhập 1 lần trên mỗi thiết bị bằng GitHub token)
-window.APP_OWNERS = ['cuongnd997'];
+// Mã băm mật khẩu đăng nhập (không lưu mật khẩu thật). Tạo mã mới: xem README → "Đăng nhập".
+window.APP_PASS_HASH = '472c9ca41f35ddbb641354641f080a8fdeab3ca93be476ff846397d94a970e86';
 
 // ============ KẾ HOẠCH 20 TUẦN: 0 → trình độ N3 (30/4/2027) → JLPT N3 (4/7/2027) ============
 window.PLAN = {
