@@ -22,6 +22,12 @@ Mở `index.html` bằng trình duyệt, hoặc chạy `python3 -m http.server` 
 
 Cập nhật sau này: sửa code → `git commit -am "..."` → `git push`.
 
+## Đăng nhập (1 lần / thiết bị)
+
+Trang công khai nên app có màn hình đăng nhập: dán một **GitHub token** (Classic, quyền `gist`). App gọi `api.github.com/user` để kiểm tra token thuộc tài khoản trong `APP_OWNERS` (data.js). Đúng thì lưu trạng thái đăng nhập trên thiết bị và bật luôn đồng bộ Gist bằng chính token đó. Máy đã kết nối đồng bộ từ trước sẽ tự đăng nhập. Đăng xuất ở Cài đặt → Tài khoản (xoá token khỏi máy đó).
+
+Lưu ý: đây là chốt chặn ở phía trình duyệt. Nó ngăn người lạ dùng app và chạm vào dữ liệu học của bạn, nhưng mã nguồn và nội dung bài học vẫn xem được trong repo công khai. Muốn ẩn hẳn thì cần repo private (GitHub Pages cho repo private cần gói trả phí) hoặc host có xác thực phía máy chủ (VD: Cloudflare Pages + Cloudflare Access).
+
 ## Dùng trên điện thoại
 
 Trên màn hình nhỏ (≤ 640px), app tự chuyển sang giao diện điện thoại: thanh tab ở đáy (Hôm nay · Bài học · Thẻ · Kế hoạch · Thêm), nút và đáp án to, bảng từ vựng xếp dọc, thanh ①②③④ của bài học dính ở đầu màn hình. Nên cài ra màn hình chính (iPhone: Safari → Chia sẻ → Thêm vào MH chính; Android: Chrome → ⋮ → Cài đặt ứng dụng) để mở toàn màn hình và học được khi mất mạng.

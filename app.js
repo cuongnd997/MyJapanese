@@ -565,8 +565,59 @@
     const m = { off: ['', ''], idle: ['☁️', 'Chưa đồng bộ'], busy: ['🔄', 'Đang đồng bộ…'], ok: ['☁️', 'Đã đồng bộ ' + (sync.last ? new Date(sync.last).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '')], err: ['⚠️', 'Lỗi đồng bộ: ' + syncState.msg] }[syncState.status] || ['', ''];
     return `<span id="syncBadge" class="sync ${syncState.status}" title="${esc(m[1])}" data-act="syncNow">${m[0]} <small>${esc(m[1])}</small></span>`;
   }
-  document.addEventListener('visibilitychange', () => { if (sync.token) syncNow(); });
-  setInterval(() => { if (sync.token && document.visibilityState === 'visible') syncNow(); }, 5 * 60000);
+  document.addEventListener('visibilitychange', () => { if (sync.token && authed()) syncNow(); });
+  setInterval(() => { if (sync.token && authed() && document.visibilityState === 'visible') syncNow(); }, 5 * 60000);
+
+
+  // ================= Đăng nhập: chỉ chủ tài khoản GitHub mới mở được app — 1 lần / thiết bị =================
+  const AUTH_KEY = 'nihongo-auth';   // chỉ lưu tên tài khoản + thời điểm; token nằm ở SYNC_KEY như trước
+  const OWNERS = (window.APP_OWNERS || []).map((x) => x.toLowerCase());
+  let auth = (() => { try { return JSON.parse(localStorage.getItem(AUTH_KEY)) || null; } catch (e) { return null; } })();
+  let authBusy = false, authErr = '', authDraft = ''; // authDraft: chỉ giữ trong bộ nhớ để khỏi phải dán lại khi lỗi
+  const authed = () => !!(auth && auth.login && OWNERS.includes(String(auth.login).toLowerCase()));
+  async function ghWho(token) {
+    const r = await fetch('https://api.github.com/user', { cache: 'no-store', headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' } });
+    if (r.status === 401) throw new Error('Token không đúng hoặc đã hết hạn.');
+    if (!r.ok) throw new Error('GitHub trả lỗi ' + r.status + '. Thử lại sau.');
+    const u = await r.json();
+    return { login: u.login, scopes: r.headers.get('x-oauth-scopes') };
+  }
+  async function authLogin(token) {
+    token = String(token || '').trim();
+    if (!token) { authErr = 'Hãy dán GitHub token vào ô trên.'; render(); return; }
+    authDraft = token; authBusy = true; authErr = ''; render();
+    try {
+      const u = await ghWho(token);
+      if (!OWNERS.includes(u.login.toLowerCase())) throw new Error(`Tài khoản @${u.login} không có quyền dùng app này.`);
+      auth = { login: u.login, at: Date.now() }; authDraft = '';
+      localStorage.setItem(AUTH_KEY, JSON.stringify(auth));
+      authBusy = false; render();
+      // Cùng token này dùng luôn cho đồng bộ Gist (nếu token có quyền gist)
+      if (!sync.token) { if (u.scopes == null || /\bgist\b/.test(u.scopes)) await syncConnect(token); else toast('Đã đăng nhập. Token này không có quyền "gist" nên chưa bật đồng bộ.'); }
+      afterAuth();
+    } catch (e) {
+      authBusy = false;
+      authErr = e.message === 'Failed to fetch' || e.name === 'TypeError' ? 'Không kết nối được GitHub — kiểm tra mạng rồi thử lại.' : e.message;
+      render();
+    }
+  }
+  function vLock() {
+    const owner = (window.APP_OWNERS || [])[0] || '';
+    return `<div class="lock"><div class="card">
+      <div class="lock-logo">日本語</div>
+      <h2>🔒 Đăng nhập</h2>
+      <p class="muted">Trang này công khai trên Internet nên cần xác thực. Chỉ tài khoản GitHub <b>@${esc(owner)}</b> mới mở được. Mỗi thiết bị chỉ cần đăng nhập <b>1 lần</b>.</p>
+      <input id="authIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Dán GitHub token (ghp_…)" value="${esc(authDraft)}" ${authBusy ? 'disabled' : ''}>
+      <button class="primary" data-act="authGo" ${authBusy ? 'disabled' : ''}>${authBusy ? 'Đang kiểm tra với GitHub…' : 'Đăng nhập'}</button>
+      ${authErr ? `<p class="neg">⚠️ ${esc(authErr)}</p>` : ''}
+      <details><summary>Lấy token ở đâu?</summary><ol class="steps">
+        <li>Dùng lại token đồng bộ Gist bạn đã tạo (nếu có), hoặc mở <a href="https://github.com/settings/tokens/new?scopes=gist&description=Nihongo%20app" target="_blank" rel="noopener">GitHub → Tạo token (Classic)</a>, đăng nhập GitHub.</li>
+        <li>Chỉ tích quyền <b>gist</b>, chọn thời hạn (VD: 1 năm) → <b>Generate token</b> → sao chép.</li>
+        <li>Dán vào ô trên. Cùng token này sẽ bật luôn đồng bộ tiến độ giữa điện thoại và máy tính.</li></ol>
+        <p class="muted">Token chỉ lưu trên thiết bị này, không gửi đi đâu ngoài GitHub.</p></details>
+    </div></div>`;
+  }
+  function afterAuth() { checkReminders(); if (sync.token) syncNow(); }
 
   // ================= Giao diện =================
   let tab = (location.hash || '#home').slice(1);
@@ -1715,6 +1766,9 @@
     const st = S.settings;
     const perm = 'Notification' in window ? Notification.permission : 'unsupported';
     return `<h2>Cài đặt</h2>
+      <div class="card"><div class="row-gap" style="justify-content:space-between"><div><h3 style="margin:0">🔒 Tài khoản</h3>
+        <span class="muted">Đã đăng nhập trên thiết bị này: <b>@${esc(auth ? auth.login : '')}</b>${auth && auth.at ? ' · từ ' + dateStr(new Date(auth.at)) : ''}</span></div>
+        <button data-act="logout">Đăng xuất thiết bị này</button></div></div>
       <div class="card"><h3>☁️ Đồng bộ giữa các thiết bị (GitHub Gist)</h3>
         ${sync.token ? `<p>Đã kết nối. ${syncBadge()}</p>
           <div class="row-gap"><button data-act="syncNow">Đồng bộ ngay</button><button data-act="syncOff">Ngắt kết nối trên máy này</button></div>`
@@ -1789,6 +1843,8 @@
   function renderSoft() { if (isTyping()) { pendingRender = true; return; } render(); }
   function render() {
     pendingRender = false;
+    document.body.classList.toggle('locked', !authed());
+    if (!authed()) { $('#app').innerHTML = vLock() + (toastMsg ? `<div class="toast">${esc(toastMsg)}</div>` : ''); const ai = $('#authIn'); if (ai && !authBusy) ai.focus(); return; }
     document.querySelectorAll('#nav a, #tabbar a').forEach((a) => a.classList.toggle('on', a.dataset.arg === tab));
     const MORE_TABS = ['kana', 'motivation', 'resources', 'settings'];
     const tm = $('#tabMore'); if (tm) tm.classList.toggle('on', MORE_TABS.includes(tab) || moreOpen);
@@ -1885,6 +1941,11 @@
     resetBlocks: () => { S.blocks = structuredClone(DEFAULT_BLOCKS); save(); render(); },
     syncConnect: () => { const v = $('#tokenIn').value; if (v.trim()) syncConnect(v); },
     syncNow: () => syncNow(),
+    authGo: () => { const el = $('#authIn'); if (el) authLogin(el.value); },
+    logout: () => {
+      if (!confirm('Đăng xuất trên thiết bị này?\nToken sẽ bị xoá khỏi máy này; lần sau cần dán lại token. Tiến độ học vẫn còn trên Gist.')) return;
+      localStorage.removeItem(AUTH_KEY); auth = null; sync = {}; saveSync(); setSync('off'); render();
+    },
     syncOff: () => { if (confirm('Ngắt đồng bộ trên thiết bị này? (Dữ liệu vẫn còn trên máy và trên Gist.)')) { sync = {}; saveSync(); setSync('off'); render(); } },
     ttsTest: () => {
       const show = (h) => { ttsDiagMsg = h; const out = $('#ttsDiag'); if (out) out.innerHTML = h; };
@@ -1906,6 +1967,7 @@
   document.addEventListener('click', (e) => {
     const el = e.target.closest('[data-act]');
     if (!el) return;
+    if (!authed() && el.dataset.act !== 'authGo') return;
     if (el.tagName !== 'INPUT') e.preventDefault();
     if (tab === 'lessons') tick();
     ACT[el.dataset.act] && ACT[el.dataset.act](el.dataset.arg, el);
@@ -1948,6 +2010,8 @@
     save(); e.target.reset(); toast('Đã thêm "' + v('jp') + '" vào Thẻ của tôi');
   });
   document.addEventListener('keydown', (e) => {
+    if (e.target.id === 'authIn' && e.key === 'Enter') { e.preventDefault(); authLogin(e.target.value); return; }
+    if (!authed()) return;
     if (e.target.id === 'kanaIn' && e.key === 'Enter') {
       e.preventDefault();
       if (e.target.dataset.next) { K.i++; K.fb = null; render(); } else kanaCheck(e.target.value);
@@ -1975,6 +2039,6 @@
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
   render();
-  checkReminders();
-  if (sync.token) syncNow();
+  if (authed()) afterAuth();
+  else if (sync.token) authLogin(sync.token); // máy đã kết nối đồng bộ từ trước: tự đăng nhập bằng token sẵn có
 })();

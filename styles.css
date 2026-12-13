@@ -307,3 +307,13 @@ table.vocab tr.playing, .dline.playing { background: #fff6dd; }
   .install-tip { border: 2px dashed var(--accent); }
 }
 @media (max-width: 640px) and (hover: none) { .lesson-row:hover { background: none; } }
+
+/* v7: màn hình đăng nhập */
+body.locked #nav, body.locked #tabbar, body.locked #syncSlot { display: none !important; }
+.lock { min-height: 70vh; display: grid; place-items: center; }
+.lock .card { max-width: 440px; width: 100%; text-align: center; padding: 26px 22px; }
+.lock-logo { font-family: var(--jp); font-size: 34px; font-weight: 700; color: var(--accent); }
+.lock input { width: 100%; margin: 10px 0; font-size: 16px; padding: 11px 12px; }
+.lock button.primary { width: 100%; padding: 11px; font-size: 16px; }
+.lock details { text-align: left; margin-top: 14px; }
+.lock summary { cursor: pointer; color: var(--accent); }
