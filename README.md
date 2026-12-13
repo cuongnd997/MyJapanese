@@ -49,6 +49,13 @@ Mỗi bài có thêm 6 câu luyện riêng trong `practice.js`. Các câu này k
 
 Nội dung bài nằm trong `lessons-1.js` … `lessons-5.js`. Quy ước: các từ trong câu cách nhau 1 dấu cách (trợ từ tách riêng), kanji ghi cách đọc dạng `会社[かいしゃ]`.
 
+## Dẫn dắt học (trang chủ)
+
+- **▶ Học tiếp:** app tự chọn việc nên làm ngay. Thứ tự: thẻ đến hạn → Kana (tuần 1–2) → ôn câu sai (tối đa 1 lần/ngày) → bước tiếp theo của bài đang học (① Từ vựng → ② Ngữ pháp → ③ Hội thoại → 8 dạng luyện chính đến ≥ 80% → Kiểm tra tổng hợp) → thẻ mới → ôn tích lũy.
+- **Lịch học hôm nay / Kế hoạch tuần:** mỗi khối có nút đi thẳng tới đúng nội dung của bài đang học (shadowing, luyện nghe, đóng vai, kiểm tra…). App dựa vào nội dung khối, nên khối bạn tự sửa trong Cài đặt cũng có liên kết.
+- Cuối mỗi phần, mỗi bài luyện và mỗi phiên ôn thẻ đều có nút sang bước tiếp theo.
+- **🎧 Nghe thụ động:** app đọc từ vựng và câu của bài đang học (cùng một ít của 2 bài trước), mỗi câu 2 lần, kèm nghĩa trên màn hình. Thời gian nghe được tính vào thời gian học. Trên điện thoại cần để màn hình sáng; app tự xin giữ màn hình sáng nếu trình duyệt hỗ trợ.
+
 ## Sửa nội dung
 
 - Bài học: `lessons-*.js`; câu luyện thêm: `practice.js`

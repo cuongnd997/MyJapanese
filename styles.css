@@ -209,3 +209,17 @@ table.vocab tr.playing, .dline.playing { background: #fff6dd; }
 .bar.thin { height: 4px; margin: 6px 0 4px; }
 .lesson-row .rs small { display: block; text-align: right; }
 @media (max-width: 600px) { .qbig { font-size: 32px; } .opts { grid-template-columns: 1fr; } }
+
+/* v5: dẫn dắt học */
+.next-card { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; border: 2px solid var(--accent); }
+.next-card .nx-t { font-size: 19px; font-weight: 700; margin: 2px 0 4px; }
+.next-card button.big { font-size: 18px; padding: 12px 22px; }
+.check { flex-wrap: wrap; }
+.blinks { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px 28px; }
+.blinks button { font-size: 13px; }
+.next-box { display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; margin: 16px 0 8px; }
+.ex-mode.suggest { border: 2px solid var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 20%, transparent); }
+.passive-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: 14px; z-index: 40; display: flex; align-items: center; gap: 10px;
+  background: var(--card, #fff); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; box-shadow: 0 6px 24px rgba(0,0,0,.18); max-width: min(760px, 94vw); }
+.passive-bar #pvNow { font-size: 17px; }
+@media (max-width: 600px) { .blinks { margin-left: 0; } .passive-bar #pvNow { font-size: 15px; } }
