@@ -232,7 +232,7 @@ window.PLAN = {
   start: '2026-12-14',        // Thứ Hai, tuần 1
   skillDate: '2027-04-30',    // mốc đạt trình độ N3
   examDate: '2027-07-04',     // JLPT kỳ 1/2027 (dự kiến Chủ nhật đầu tháng 7 — kiểm tra jlpt.jp)
-  weekdayMin: 210,            // 3,5 giờ
+  weekdayMin: 240,            // 4 giờ: 6:00–7:00 + 19:00–22:00
   weekendMin: 360,            // 6 giờ
 };
 
@@ -250,10 +250,13 @@ window.X = (n, s) => { window.XTRA[n] = s.trim().split('\n').map((x) => x.trim()
 
 // Lịch học mặc định (sửa được trong Cài đặt). days: daily | weekday | weekend | sun
 window.DEFAULT_BLOCKS = [
-  { time: '06:30', min: 60, days: 'weekday', label: 'Ôn thẻ SRS (Anki/app) + kanji — trước khi xem điện thoại' },
-  { time: '12:15', min: 30, days: 'weekday', label: 'Nghe + shadowing (giờ nghỉ trưa)' },
-  { time: '20:00', min: 105, days: 'weekday', label: 'Giáo trình + ngữ pháp (2 Pomodoro 50 phút)' },
+  // Ngày thường: rảnh 6:00–7:00 sáng và 19:00–22:00 tối (4 giờ)
+  { time: '06:00', min: 60, days: 'weekday', label: 'Ôn thẻ SRS (Anki/app) + kanji — trước khi xem điện thoại' },
+  { time: '19:00', min: 30, days: 'weekday', label: 'Khởi động: nghe + shadowing hội thoại' },
+  { time: '19:30', min: 105, days: 'weekday', label: 'Giáo trình + ngữ pháp: bài mới (2 Pomodoro 50 phút, nghỉ 5 phút giữa)' },
+  { time: '21:15', min: 30, days: 'weekday', label: 'Bài tập: luyện các dạng còn yếu + ôn câu sai' },
   { time: '21:45', min: 15, days: 'weekday', label: 'Tổng kết ngày + viết 3 câu nhật ký tiếng Nhật' },
+  // Cuối tuần: rảnh cả ngày — 6 giờ, chia khối, nghỉ dài giữa các khối để không bị quá tải
   { time: '07:30', min: 45, days: 'weekend', label: 'Ôn thẻ SRS + kanji' },
   { time: '09:00', min: 120, days: 'weekend', label: 'Giáo trình: bài mới + ôn cả tuần' },
   { time: '14:00', min: 60, days: 'weekend', label: 'Luyện nói (italki) hoặc tập nói một mình' },
@@ -342,10 +345,16 @@ window.PSYCH = [
   { t: 'Nghỉ đúng cách', d: 'Sau mỗi Pomodoro nghỉ 5–10 phút, đứng dậy, không lướt điện thoại. Ngủ đủ: trí nhớ được củng cố khi ngủ.' },
 ];
 
-window.DEFAULT_IFTHEN = [
+// Bản cũ (để tự cập nhật cho người chưa sửa)
+window.OLD_IFTHEN = [
   'Nếu 6:30 sáng thức dậy, thì tôi mở app ôn thẻ TRƯỚC khi mở mạng xã hội.',
   'Nếu tôi lên xe đi làm / ăn trưa, thì tôi bật podcast tiếng Nhật.',
   'Nếu 20:00 tối, thì tôi ngồi vào bàn, bật Chế độ tập trung và học giáo trình.',
+];
+window.DEFAULT_IFTHEN = [
+  'Nếu đồng hồ báo thức 6:00 kêu, thì tôi rửa mặt rồi mở app ôn thẻ TRƯỚC khi mở mạng xã hội.',
+  'Nếu tôi đi đường / nghỉ trưa, thì tôi bật 🎧 Nghe thụ động trong app (không bắt buộc, thời gian nghe vẫn được tính).',
+  'Nếu 19:00 tối, thì tôi ngồi vào bàn, mở app và bấm ▶ Học tiếp — không quyết định gì thêm.',
   'Nếu tôi muốn lướt điện thoại, thì tôi ôn 10 thẻ trước đã.',
 ];
 

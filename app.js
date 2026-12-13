@@ -56,6 +56,17 @@
     return structuredClone(DEFAULTS);
   }
   let S = load();
+  // Lịch v2 (6:00–7:00 + 19:00–22:00 ngày thường): tự cập nhật nếu bạn chưa tự sửa lịch cũ
+  (function migrateSchedule() {
+    if ((S.schedV || 1) >= 2) return;
+    const sig = (bs) => bs.map((b) => b.time + '/' + b.min + '/' + b.days).sort().join(',');
+    const OLD = '06:30/60/weekday,07:30/45/weekend,09:00/120/weekend,12:15/30/weekday,14:00/60/weekend,15:30/90/weekend,20:00/105/weekday,20:00/45/weekend,21:00/15/sun,21:45/15/weekday';
+    if (sig(S.blocks) === OLD) S.blocks = structuredClone(DEFAULT_BLOCKS);
+    if (S.settings.weekdayMin === 210) S.settings.weekdayMin = PLAN.weekdayMin;
+    S.ifthen = S.ifthen.map((t, i) => (OLD_IFTHEN[i] === t ? DEFAULT_IFTHEN[i] : t));
+    S.schedV = 2; S.updatedAt = Date.now(); // để bản mới thắng khi đồng bộ Gist
+    localStorage.setItem(KEY, JSON.stringify(S));
+  })();
   function save() {
     S.updatedAt = Date.now();
     localStorage.setItem(KEY, JSON.stringify(S));
@@ -107,6 +118,7 @@
     for (let d = new Date(planStart); startOfDay(d) < startOfDay(today); d = addDays(d, 1)) { need += targetMin(d); done += minOn(d); }
     return { need, done, diff: done - need, totalDone: done + minOn(today) };
   }
+  function planTotalMin() { let t = 0; for (let d = new Date(planStart); startOfDay(d) <= startOfDay(parseDate(PLAN.skillDate)); d = addDays(d, 1)) t += targetMin(d); return t; }
   function weekMinutes(n) {
     let need = 0, done = 0;
     for (let i = 0; i < 7; i++) { const d = addDays(weekStart(n), i); need += targetMin(d); done += minOn(d); }
@@ -690,7 +702,7 @@
       <div class="card">
         <div class="phases">${PHASES.map((ph) => `<div class="phase ${phaseOf(wk) === ph ? 'on' : ''}" style="flex:${ph.weeks[1] - ph.weeks[0] + 1};background:${ph.color}">${esc(ph.name)}<small>T${ph.weeks[0]}–${ph.weeks[1]}</small></div>`).join('')}</div>
         <p style="margin-bottom:0">Đang ở <b>tuần ${wk}</b>. Tổng đã học: <b>${hrs(p.totalDone)}</b>.
-          Mục tiêu ~590 giờ đến 30/4 (ngày thường ${S.settings.weekdayMin}', cuối tuần ${S.settings.weekendMin}').
+          Mục tiêu ~${Math.round(planTotalMin() / 60)} giờ đến 30/4 (ngày thường ${S.settings.weekdayMin}', cuối tuần ${S.settings.weekendMin}').
           ${wk >= 1 ? `So với kế hoạch: <b class="${p.diff < 0 ? 'neg' : 'pos'}">${p.diff >= 0 ? '+' : '−'}${hrs(Math.abs(p.diff))}</b>.` : ''}</p>
       </div>
       <div class="card tip"><b>Vì sao kế hoạch trông như vậy?</b>
@@ -1594,7 +1606,9 @@
     if (/bài tập|đề|nghe hiểu/.test(s) && n) {
       const st = S.lessons[n] || {}, wrong = (st.wrong || []).length;
       if (wrong) add(`🔁 Ôn ${wrong} câu sai`, 'gLesson', `${n}:quiz:wrong`, true);
-      add('🏁 Kiểm tra tổng hợp', 'gLesson', `${n}:quiz:test`, !wrong);
+      const nx = lessonNext(n), weak = nx && nx.step === 'quiz' && nx.mode !== 'test' ? modeBy(nx.mode) : null;
+      if (weak) add(`💪 Dạng cần luyện: ${weak.t}`, 'gLesson', `${n}:quiz:${weak.k}`, !wrong);
+      add('🏁 Kiểm tra tổng hợp', 'gLesson', `${n}:quiz:test`, !wrong && !weak);
       add(`📚 Ôn tích lũy bài 1–${n}`, 'gLesson', `${n}:quiz:cumul`);
       add('👂 Nghe câu → nghĩa', 'gLesson', `${n}:quiz:lSent`);
     }

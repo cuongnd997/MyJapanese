@@ -1,5 +1,5 @@
 // Service worker: ưu tiên mạng (luôn lấy bản mới), mất mạng thì dùng bản đã lưu.
-const CACHE = 'nihongo-v6';
+const CACHE = 'nihongo-v7';
 const SHELL = ['./', './index.html', './styles.css', './data.js', './lessons-1.js', './lessons-2.js', './lessons-3.js', './lessons-4.js', './lessons-5.js', './practice.js', './app.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {
